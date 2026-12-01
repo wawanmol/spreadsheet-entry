@@ -1,16 +1,16 @@
 import fs from'node:fs';
 const{MAKEFUN_INPUT_DIR:I='/input',MAKEFUN_OUTPUT_DIR:O='/output'}=process.env,F=Math.floor;
-const[VE,DE,RE,NE,AE,UE,CE]=['#VALUE!','#DIV/0!','#REF!','#NAME?','#N/A','#NUM!','#CIRC!'].map(c=>({e:c}));
+const[VE,DE,RE,NE,AE,UE,CE]='#VALUE!|#DIV/0!|#REF!|#NAME?|#N/A|#NUM!|#CIRC!'.split('|').map(c=>({e:c}));
 const iE=v=>v?.e!=null,fin=x=>isFinite(x)?x:UE;
 const NR=/^\s*([+-]?(?:\d+\.?\d*|\.\d+)([eE][+-]?\d+)?)\s*(%?)\s*$/;
-const N=v=>v==null?0:typeof v=='number'?v:iE(v)?v:typeof v=='boolean'?+v:NR.test(v)?+RegExp.$1/(RegExp.$3?100:1):VE;
-const T=v=>typeof v=='string'?v:v==null?'':iE(v)?v:typeof v=='boolean'?v?'TRUE':'FALSE':''+ +v.toPrecision(15);
-const B=v=>typeof v=='boolean'?v:iE(v)?v:v==null?false:typeof v=='number'?!!v:/^true$/i.test(v)?true:/^false$/i.test(v)?false:VE;
+const N=v=>v==null?0:iE(v)?v:typeof v!='string'?+v:NR.test(v)?+RegExp.$1/(RegExp.$3?100:1):VE;
+const T=v=>typeof v=='string'?v:v==null?'':iE(v)?v:typeof v=='boolean'?v?'TRUE':'FALSE':+v.toPrecision(15)+'';
+const B=v=>iE(v)?v:v==null?false:typeof v!='string'?!!v:/^(true|false)$/i.test(v)?/^true/i.test(v):VE;
 const K=v=>typeof v=='number'?0:typeof v=='string'?1:2;
-const z=v=>typeof v=='number'?0:typeof v=='string'?'':false;
-const OD=(a,b)=>{a=a??z(b);b=b??z(a);const x=K(a),y=K(b);if(x!==y)return x<y?-1:1;if(x==1)a=a.toLowerCase(),b=b.toLowerCase();return a<b?-1:a>b?1:0};
+const z=v=>K(v)?typeof v=='string'?'':false:0;
+const OD=(a,b)=>{a=a??z(b);b=b??z(a);const x=K(a),y=K(b);if(x-y)return x<y?-1:1;x-1||(a=a.toLowerCase(),b=b.toLowerCase());return(a>b)-(a<b)};
 const TR=/\s*(?:(\d+\.?\d*)|("(?:[^"]|"")*")|(\$?[A-Z]\$?[1-9]\d{0,2}(?::\$?[A-Z]\$?[1-9]\d{0,2})?)(?![\w.(])|([A-Za-z_][\w.]*)|(<>|<=|>=|[-+*/^&=<>%(),]))/y;
-const h=s=>[s.charCodeAt(0)-64,+s.slice(1)],mn=Math.min,mx=Math.max;
+const h=s=>[s.charCodeAt()-64,+s.slice(1)],mn=Math.min,mx=Math.max;
 const P=s=>{
 const t=[];TR.lastIndex=0;for(let a=0;s.slice(a).trim();){t.push(TR.exec(s));a=TR.lastIndex}
 let i=0;
@@ -33,12 +33,12 @@ for(const l of s.split('\n')){
 if(!l)continue;
 const[f,x]=l.split('\t'),[c,r]=h(f),o={c,r,f};
 if(x[0]=='='){o.a=P(x.slice(1));d.push(o);M.push(o)}else o.v=x[0]=="'"?x.slice(1):{TRUE:true,FALSE:false}[x]??(/^-?\d+(\.\d+)?$/.test(x)?+x:x);
-L.set(r*32+c,o)}
+L.set(r<<5|c,o)}
 const D=new Map();
 for(const f of M){
 const S=new Set();
 const w=n=>{
-if(n[0]=='r'){const g=L.get(n[2]*32+n[1]);if(g?.a)S.add(g)}
+if(n[0]=='r'){const g=L.get(n[2]<<5|n[1]);if(g?.a)S.add(g)}
 else if(n[0]=='R'){for(const g of M)if(g.c>=n[1]&g.c<=n[3]&g.r>=n[2]&g.r<=n[4])S.add(g)}
 else for(const k of n)if(typeof k=='object')w(k)};
 w(f.a);D.set(f,S)}
@@ -46,14 +46,14 @@ const G=new Set();
 for(const f of M){
 const S=new Set(),t=[...D.get(f)];
 while(t.length){const g=t.pop();if(g===f){G.add(f);break}if(!S.has(g))S.add(g),t.push(...D.get(g))}}
-const vl=(c,r)=>{const x=L.get(r*32+c);return!x?null:!x.a?x.v:G.has(x)?CE:x.v??(x.v=ev(x.a)??0)};
+const vl=(c,r)=>{const x=L.get(r<<5|c);return!x?null:!x.a?x.v:G.has(x)?CE:x.v??(x.v=ev(x.a)??0)};
 const rc=n=>n[0]=='R'?n:n[0]=='r'?['R',n[1],n[2],n[1],n[2]]:null;
 const co=([,a,b,c,d])=>{const o=[];for(let r=b;r<=d;r++)for(let x=a;x<=c;x++)o.push(vl(x,r));return o};
 const nb=a=>{const o=[];for(const x of a){const q=rc(x),vs=q?co(q):[N(ev(x))];for(const v of vs)if(iE(v))return v;else typeof v=='number'&&o.push(v)}return o};
 const lk=(v,l,t)=>{let f=-1,k=-1;const y=K(v);for(const x of l){k++;if(x===null|iE(x)|K(x)!==y)continue;const o=OD(x,v);if(!t){if(!o)return k}else if(t>0?o<=0:o>=0)f=k;else break}return f};
 const wh=v=>iE(v)?v:Math.trunc(v),cl=(a,l,j)=>a.length<l|a.length>j;
-const sd=(a,lf)=>{if(cl(a,1,2))return VE;const t=T(ev(a[0]));if(iE(t))return t;const n=a[1]?wh(N(ev(a[1]))):1;if(iE(n))return n;if(n<0)return VE;return lf?t.slice(0,n):t.slice(t.length-n)};
-const pt=(a,k)=>{if(cl(a,1,1))return VE;let n=N(ev(a[0]));if(iE(n))return n;if((n=F(n))<61|n>2958465)return UE;const d=new Date((n-25569)*864e5);return k?[d.getUTCMonth()+1,d.getUTCDate()][k-1]:d.getUTCFullYear()};
+const sd=(a,lf)=>{if(cl(a,1,2))return VE;const t=T(ev(a[0]));if(iE(t))return t;const n=a[1]?wh(N(ev(a[1]))):1;if(iE(n))return n;if(n<0)return VE;return lf?t.slice(0,n):t.slice(-n||1/0)};
+const pt=(a,k)=>{if(cl(a,1,1))return VE;let n=N(ev(a[0]));if(iE(n))return n;if((n=F(n))<61|n>2958465)return UE;const d=new Date((n-25569)*864e5);return[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()][k]};
 const sm=(a,dv)=>{const x=nb(a);if(iE(x))return x;if(!x.length&dv)return DE;return fin(x.reduce((s,v)=>s+v,0)/(dv?x.length:1))};
 const ex=(a,hi)=>{const x=nb(a);if(iE(x))return x;return x.length?Math[hi?'max':'min'](...x):0};
 const FN={
@@ -84,7 +84,7 @@ case'R':return VE;
 case'N':return NE;
 case'u':{const x=N(ev(n[2]));return iE(x)?x:-x||0}
 case'p':{const x=N(ev(n[1]));return iE(x)?x:x/100}
-case'f':return(FN[n[1]]||(()=>NE))(n[2]);
+case'f':return(FN[n[1]]||(_=>NE))(n[2]);
 default:return bn(n[1],ev(n[2]),ev(n[3]))}}
 const fm=v=>iE(v)?v.e:typeof v=='boolean'?v?'TRUE':'FALSE':typeof v=='string'?JSON.stringify(v):''+(v||0);
 return d.map(o=>o.f+'\t'+fm(vl(o.c,o.r))+'\n').join('')};
